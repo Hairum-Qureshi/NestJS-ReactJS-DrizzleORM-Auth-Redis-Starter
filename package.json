@@ -1,0 +1,23 @@
+{
+	"name": "fullstack-turbo-monorepo",
+	"private": true,
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"dev": "turbo dev",
+		"build": "turbo build",
+		"lint": "turbo lint"
+	},
+	"devDependencies": {
+		"turbo": "^1.12.0"
+	},
+	"dependencies": {
+		"@nestjs/common": "^12.0.0",
+		"envalid": "^8.2.0"
+	},
+	"overrides": {
+		"@nestjs/common": "^12.0.0"
+	}
+}

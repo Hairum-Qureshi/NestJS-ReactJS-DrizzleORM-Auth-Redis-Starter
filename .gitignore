@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# macOS system files
+.DS_Store
+
+# Build artifacts
+dist/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Turborepo cache
+.turbo/
+
+# VS Code workspace settings
+.vscode/
