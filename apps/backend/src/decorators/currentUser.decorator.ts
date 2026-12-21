@@ -2,17 +2,19 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import type { AuthRequest } from '@repo/shared-types';
 
 export const CurrentUser = createParamDecorator(
-  (_: unknown, ctx: ExecutionContext) => {
+  (data: string, ctx: ExecutionContext) => {
     const request: AuthRequest = ctx.switchToHttp().getRequest();
     const user = request.user;
+
     if (!user) return null;
 
+    if (data && user[data] !== undefined) return user[data];
+
     const userPayload = {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
+      sub: user.sub,
       email: user.email,
-      profilePicture: user.profilePicture,
+      iat: user.iat,
+      exp: user.exp,
     };
     return userPayload;
   },
