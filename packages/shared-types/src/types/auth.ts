@@ -1,7 +1,10 @@
-import type { UserPayload } from "./user.js";
-
 type AuthRequest = Request & {
-	user?: UserPayload;
+	user: {
+		sub: string;
+		email: string;
+		iat: number;
+		exp: number;
+	};
 };
 
 export type { AuthRequest };
