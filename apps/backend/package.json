@@ -26,6 +26,7 @@
     "@keyv/redis": "^6.2.0",
     "@neondatabase/serverless": "^1.1.0",
     "@nestjs/axios": "^12.0.2",
+    "@nestjs/cache-manager": "^12.0.5",
     "@nestjs/common": "^12.0.0",
     "@nestjs/config": "^12.0.0",
     "@nestjs/core": "^12.0.0",
