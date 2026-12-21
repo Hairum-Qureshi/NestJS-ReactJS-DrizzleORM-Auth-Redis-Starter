@@ -1,7 +1,6 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { OAuth2Client } from 'google-auth-library';
 import { JwtService } from '@nestjs/jwt';
-import { UserPayload } from '@repo/shared-types';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import SnowflakeId from 'snowflake-id';
@@ -9,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { eq } from 'drizzle-orm';
 import { usersTable } from 'src/schema';
 import type { Database } from 'src/providers/postgres-db';
+import type { UserPayload } from '@repo/shared-types';
 
 @Injectable()
 export class AuthService {
