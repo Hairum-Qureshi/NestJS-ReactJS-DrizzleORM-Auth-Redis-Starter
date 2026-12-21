@@ -4,8 +4,8 @@ type UserPayload = {
 	lastName: string;
 	email: string;
 	profilePicture: string;
-	createdAt: Date;
-	updatedAt: Date;
+	createdAt: string;
+	updatedAt: string;
 };
 
 export type { UserPayload };
