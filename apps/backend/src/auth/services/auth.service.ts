@@ -31,6 +31,21 @@ export class AuthService {
     private cookieService: CookieService,
   ) {}
 
+  private configureTokenCookies = async (
+    res: Response,
+    userId: string,
+    email: string,
+  ) => {
+    const { accessToken, refreshToken } =
+      await this.tokensService.generateTokens(userId, email);
+
+    const sid = crypto.randomBytes(16).toString('hex');
+
+    await this.tokensService.setRefreshToken(userId, sid, refreshToken);
+
+    this.cookieService.setAuthCookies(res, refreshToken, accessToken, sid);
+  };
+
   async googleAuth(googleAccessToken: string, res: Response) {
     const response = await firstValueFrom(
       this.httpService.get('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -54,7 +69,10 @@ export class AuthService {
 
     const user = await this.userRepository.findUserByEmail(email);
 
-    if (user) throw new UnauthorizedException('User already exists');
+    if (user) {
+      await this.configureTokenCookies(res, user.id, user.email);
+      return;
+    }
 
     const snowflake = new SnowflakeId({
       mid: 42,
@@ -71,17 +89,7 @@ export class AuthService {
       updated_at: new Date(),
     });
 
-    const { accessToken, refreshToken } =
-      await this.tokensService.generateTokens(
-        createdUser.id,
-        createdUser.email,
-      );
-
-    const sid = crypto.randomBytes(16).toString('hex');
-
-    await this.tokensService.setRefreshToken(createdUser.id, sid, refreshToken);
-
-    this.cookieService.setAuthCookies(res, refreshToken, accessToken, sid);
+    await this.configureTokenCookies(res, createdUser.id, createdUser.email);
   }
 
   async refreshTokens(
