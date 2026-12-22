@@ -77,7 +77,6 @@ export class AuthController {
     description: 'Successfully generated authentication tokens',
     type: TokensDto,
   })
-  @Post('refresh')
   refreshTokens(
     @Req() request: sharedTypes.AuthRequest,
     @Res({ passthrough: true }) response: Response,
