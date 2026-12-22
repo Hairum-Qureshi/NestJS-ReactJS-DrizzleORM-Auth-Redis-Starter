@@ -1,8 +1,8 @@
-# NestJS + React + Vite + Tailwind + Turbo (with Google Auth)
+# NestJS + React + Vite + Tailwind + Turbo (Google OAuth + Redis Sessions)
 
 This repository is a **full-stack monorepo template** using **npm workspaces** and **Turborepo** to manage a React frontend and a NestJS backend in a single repository.
 
-It is based on a minimal monorepo foundation, with **Google OAuth authentication pre-wired using Google Cloud OAuth credentials** so you do not have to build the authentication plumbing from scratch. The backend is configured to use **PostgreSQL via NeonDB** with **Drizzle ORM** instead of a NoSQL database.
+It is based on a minimal monorepo foundation, with **Google OAuth authentication and refresh/access-token sessions** pre-wired using Google Cloud OAuth credentials. The backend uses **Redis** for refresh-session storage and caching, and **PostgreSQL via NeonDB** with **Drizzle ORM** for persistent data.
 
 This is a **template**, not a production-ready system.
 
@@ -17,7 +17,12 @@ This template provides:
 * Centralized dependency management
 * Coordinated development scripts
 * **Google OAuth authentication across the frontend and backend**
-* JWT-based authentication for authenticated backend requests
+* Access and refresh tokens for authenticated sessions
+* Redis-backed refresh-session storage and user caching
+* NestJS Swagger API documentation
+* Orval-generated frontend API hooks
+* Axios Auth Refresh for refreshing credentials and retrying requests
+* React Query for server state and Zustand for client-side state
 * A shared `@repo/shared-types` package so the frontend and backend can consume the same TypeScript types instead of duplicating them
 * **PostgreSQL + NeonDB persistence** using **Drizzle ORM**
 
@@ -26,7 +31,7 @@ Authentication is included, but only to the extent required to:
 * Sign users in with Google on the frontend
 * Send the Google authentication credential to the backend
 * Verify the Google identity on the backend
-* Establish an authenticated session using a backend-issued JWT
+* Establish and maintain an authenticated session using backend-issued access and refresh tokens
 
 Everything else remains intentionally unopinionated.
 
@@ -40,9 +45,7 @@ It does **not** include:
 
 * User roles or permissions
 * Auth-based authorization rules
-* API clients
 * Deployment, Docker, or CI/CD
-* Production session-management infrastructure
 
 Those decisions are left to the user.
 
@@ -53,8 +56,8 @@ Those decisions are left to the user.
 ```text
 .
 ├── apps/
-│   ├── backend/          # NestJS backend (Google OAuth + JWT + PostgreSQL/NeonDB)
-│   └── frontend/         # React + Vite + Tailwind (Google OAuth)
+│   ├── backend/          # NestJS backend (Google OAuth + tokens + Redis + PostgreSQL)
+│   └── frontend/         # React + Vite + Tailwind (OAuth + generated API hooks)
 ├── packages/
 │   └── shared-types/     # @repo/shared-types - shared TypeScript types for frontend/backend
 │       └── src/
@@ -84,10 +87,12 @@ Those decisions are left to the user.
 
 * NestJS
 * TypeScript
+* Swagger / OpenAPI documentation (available at `/api` in development)
 * PostgreSQL
 * NeonDB
+* Redis caching and refresh-session storage
 * Google OAuth
-* JWT-based session tokens
+* Access and refresh JWTs stored in authentication cookies
 * Drizzle ORM
 
 ### Frontend (`apps/frontend`)
@@ -97,6 +102,10 @@ Those decisions are left to the user.
 * TailwindCSS
 * TypeScript
 * Google OAuth
+* Orval-generated API clients and React Query hooks
+* React Query for server state
+* Zustand for client-side state
+* Axios with Axios Auth Refresh for token refresh and request retries
 
 ### Shared (`packages/shared-types`)
 
@@ -118,6 +127,7 @@ You need:
 * A Google Cloud project
 * Google OAuth credentials
 * A NeonDB account and PostgreSQL database
+* Redis (local or hosted)
 
 ---
 
@@ -137,55 +147,24 @@ Do not run `npm install` inside individual apps.
 
 ## Environment Variables
 
-The repository includes example environment files for both applications:
-
-```text
-apps/
-├── backend/
-│   └── .env.example
-└── frontend/
-    └── .env.example
-```
-
-Use the example files as the source of truth for required environment variables:
-
-* Backend example: [`apps/backend/.env.example`](apps/backend/.env.example)
-* Frontend example: [`apps/frontend/.env.example`](apps/frontend/.env.example)
-
-Copy each example file to `.env` before starting the application.
+Use the linked example file for each application as the source of truth, and copy it to `.env` before starting that application.
 
 ### Backend
+
+See the [backend environment example](apps/backend/.env.example), including Redis and authentication configuration.
 
 ```bash
 cp apps/backend/.env.example apps/backend/.env
 ```
 
-The backend environment variables should include:
-
-```env
-JWT_SECRET=your_jwt_secret_here
-JWT_EXPIRES=604800000
-PORT=3000
-NODE_ENV=development
-FRONTEND_URL=http://localhost:5173
-
-GOOGLE_OAUTH_CLIENT_ID=your-client-id.apps.googleusercontent.com
-GOOGLE_OAUTH_CLIENT_SECRET=your-google-client-secret
-
-NEON_DB_URL=postgresql://username:password@your-host.neon.tech/database?sslmode=require
-```
+The backend requires a reachable Redis instance configured in its example file. Redis is used for cached user data as well as refresh-session records; refresh tokens are hashed before they are stored.
 
 ### Frontend
 
+See the [frontend environment example](apps/frontend/.env.example):
+
 ```bash
 cp apps/frontend/.env.example apps/frontend/.env
-```
-
-The frontend should contain the backend URL and Google OAuth client ID:
-
-```env
-VITE_BACKEND_URL=http://localhost:3000
-VITE_GOOGLE_OAUTH_CLIENT_ID=your_google_oauth_client_id_here
 ```
 
 Because Vite exposes variables prefixed with `VITE_` to browser code, **never put the Google OAuth client secret in the frontend `.env` file**.
@@ -254,16 +233,11 @@ The **Client Secret is confidential** and must only be available to the backend.
 
 ### Backend
 
-```env
-GOOGLE_OAUTH_CLIENT_ID=your_google_oauth_client_id_here
-GOOGLE_OAUTH_CLIENT_SECRET=your_google_oauth_client_secret_here
-```
+Set the Google OAuth Client ID and confidential Client Secret in the [backend environment example](apps/backend/.env.example).
 
 ### Frontend
 
-```env
-VITE_GOOGLE_OAUTH_CLIENT_ID=your_google_oauth_client_id_here
-```
+Set the Google OAuth Client ID in the [frontend environment example](apps/frontend/.env.example).
 
 The same Google OAuth Client ID should be used in both applications.
 
@@ -299,25 +273,8 @@ The exact connection string will be provided by Neon.
 
 ### 3. Add the Connection String to the Backend
 
-Open:
 
-```text
-apps/backend/.env
-```
-
-and set:
-
-```env
-NEON_DB_URL=your_neon_db_url_here
-```
-
-For example:
-
-```env
-NEON_DB_URL=postgresql://username:password@ep-example.us-east-2.aws.neon.tech/freelance_dev?sslmode=require
-```
-
-Use the connection string provided by **your Neon project** rather than the example above.
+Add the connection string provided by **your Neon project** to the backend `.env` file. See the [backend environment example](apps/backend/.env.example) for where to configure it.
 
 ---
 
@@ -446,13 +403,7 @@ Each workspace's terminal output is prefixed with its package name and task, mak
 | Backend (NestJS) | `http://localhost:3000` |
 | Frontend (Vite) | `http://localhost:5173` |
 
-Make sure the frontend URL matches the URL configured in the backend environment file:
-
-```env
-FRONTEND_URL=http://localhost:5173
-```
-
-It must also match the Google OAuth client's authorized JavaScript origins.
+Make sure the frontend URL matches the URL configured in the backend environment file and the Google OAuth client's authorized JavaScript origins.
 
 If port `5173` is already occupied, Vite may automatically select another available port. Ensure that the backend and Google OAuth configurations match the actual frontend origin.
 
@@ -473,7 +424,7 @@ Turborepo manages the build order, ensuring that declared shared workspace depen
 
 ## Authentication Flow
 
-The authentication flow is intentionally simple:
+Google OAuth authenticates the user, and the backend establishes a session using an access token and a refresh token:
 
 ```text
 ┌─────────────┐
@@ -496,11 +447,20 @@ The authentication flow is intentionally simple:
 │ identity        │
 └────────┬────────┘
          │
-         │ 3. Backend-issued JWT
+         │ 3. Access + refresh tokens
+         │    set in authentication cookies
          ▼
 ┌─────────────────┐
 │ Authenticated   │
 │ API requests    │
+└────────┬────────┘
+         │ access token expires
+         │ Axios Auth Refresh requests new tokens
+         ▼
+┌─────────────────┐
+│ Refresh session │
+│ validated and   │
+│ rotated in Redis│
 └─────────────────┘
 ```
 
@@ -510,10 +470,66 @@ The backend is responsible for:
 
 * Verifying the Google authentication credential
 * Establishing trust in the authenticated Google account
-* Issuing the application's JWT
-* Authenticating subsequent API requests
+* Issuing access and refresh JWTs in authentication cookies
+* Storing refresh-session data in Redis and rotating refresh tokens
+* Authenticating API requests and revoking the session on sign-out
 
-This keeps the frontend and backend independently deployable while still providing a clear authentication boundary.
+On the frontend, Axios Auth Refresh handles refresh-and-retry behavior, React Query manages server state, and Zustand manages client-side state. Orval generates typed API hooks from the backend API contract.
+
+## API Documentation
+
+In development, NestJS Swagger serves the OpenAPI documentation at:
+
+```text
+http://localhost:3000/api
+```
+
+The OpenAPI JSON specification is available at:
+
+```text
+http://localhost:3000/api-json
+```
+
+It is the source contract for Orval API client generation.
+
+## API Client Generation with Orval
+
+The frontend uses Orval to generate type-safe API clients, request and response models, query keys, and TanStack React Query hooks from the NestJS Swagger/OpenAPI specification.
+
+Generated API clients use a custom Axios mutator that delegates requests to the application's centralized Axios instance. This lets generated requests share the app's authentication cookies, response interceptors, and automatic refresh-and-retry behavior.
+
+### Generating API Clients
+
+Start the backend in development mode and confirm the OpenAPI JSON specification is accessible at `http://localhost:3000/api-json`. In a separate terminal, navigate to the frontend package and run the generation script:
+
+```bash
+cd apps/frontend
+npm run generate:api
+```
+
+Orval reads the backend specification using [`apps/frontend/orval.config.ts`](apps/frontend/orval.config.ts) and generates TypeScript API files under `apps/frontend/src/api/generated/`.
+
+Generated endpoints should be grouped by their Swagger controller tags. Generated files may contain lengthy type definitions, request functions, query and mutation options, and React Query hooks. In Visual Studio Code, open a generated endpoint file and use **Go to Symbol in Editor** (`Ctrl+Shift+O` on Windows/Linux or `Cmd+Shift+O` on macOS), then search for `use` to locate generated hooks.
+
+### Using and Regenerating Hooks
+
+Generated hooks can be used directly in React components or wrapped in application-specific custom hooks. Keep application behavior such as cache invalidation, validation, notifications, and other side effects in those custom hooks; Orval should own the generated request definitions and React Query integration.
+
+Regenerate the clients whenever the backend API contract changes, including when endpoints, paths, HTTP methods, request or response schemas, or parameters change. Do not manually edit generated files; regenerate them from the OpenAPI contract instead.
+
+From `apps/frontend`, verify the frontend build:
+
+```bash
+npm run build
+```
+
+Commit generated files alongside the corresponding backend API changes so frontend clients remain synchronized with the API contract.
+
+### Production Considerations
+
+API client generation is a development-time operation. The localhost URL in the Orval configuration is used only to retrieve the OpenAPI specification during generation. At runtime, generated clients use the centralized Axios instance, which reads the backend URL from `VITE_BACKEND_URL`.
+
+Committed generated files let production builds run without access to the local backend, Swagger documentation, or the Orval generation process.
 
 ---
 
