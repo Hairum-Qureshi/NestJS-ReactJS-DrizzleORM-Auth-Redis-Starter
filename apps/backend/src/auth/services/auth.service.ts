@@ -1,7 +1,5 @@
 import {
   ForbiddenException,
-  HttpException,
-  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
@@ -100,7 +98,7 @@ export class AuthService {
     }>(RT_KEY);
 
     if (!sessionData || sessionData.userId !== userId)
-      throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      throw new UnauthorizedException('Unauthorized');
 
     // hash the refresh token being passed in
     const currentHashedRefreshToken =
@@ -112,7 +110,7 @@ export class AuthService {
 
     const user = await this.userRepository.getUserById(userId);
 
-    if (!user) throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+    if (!user) throw new UnauthorizedException('Unauthorized');
 
     await this.cacheManager.del(RT_KEY);
 
@@ -138,7 +136,7 @@ export class AuthService {
     }>(RT_KEY);
 
     if (!sessionData || sessionData.userId !== userId)
-      throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      throw new UnauthorizedException('Unauthorized');
 
     await this.cacheManager.del(RT_KEY);
 
