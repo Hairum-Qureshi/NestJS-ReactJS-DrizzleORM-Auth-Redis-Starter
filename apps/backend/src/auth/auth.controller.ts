@@ -22,7 +22,6 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import { BearerToken } from 'src/decorators/bearerToken.decorator';
 import * as sharedTypes from '@repo/shared-types';
-import { TokensDto } from 'src/DTOs/api-property-schemas/tokens.dto';
 import { UserResponseDto } from 'src/DTOs/api-property-schemas/user-response.dto';
 
 @Controller('auth')
@@ -34,14 +33,6 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'Successfully signed user in with Google',
-    schema: {
-      type: 'object',
-      properties: {
-        accessToken: {
-          type: 'string',
-        },
-      },
-    },
   })
   @ApiUnauthorizedResponse({
     description: 'Unauthorized due to invalid Google Access Token',
@@ -74,7 +65,14 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'Successfully generated authentication tokens',
-    type: TokensDto,
+    schema: {
+      type: 'object',
+      properties: {
+        message: {
+          type: 'string',
+        },
+      },
+    },
   })
   refreshTokens(
     @Req() request: sharedTypes.AuthRequest,
