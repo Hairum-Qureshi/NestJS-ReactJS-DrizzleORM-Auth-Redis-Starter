@@ -87,7 +87,7 @@ Those decisions are left to the user.
 
 * NestJS
 * TypeScript
-* Swagger / OpenAPI documentation (available at `/api` in development)
+* Swagger / OpenAPI documentation (available at `http://localhost:3000/api` in development)
 * PostgreSQL
 * NeonDB
 * Redis caching and refresh-session storage
@@ -483,6 +483,8 @@ In development, NestJS Swagger serves the OpenAPI documentation at:
 ```text
 http://localhost:3000/api
 ```
+
+The Swagger document builder in [`apps/backend/src/main.ts`](apps/backend/src/main.ts) currently uses the placeholder title **Backend API Documentation**. Update it to match your project's API; a TODO comment in the file marks where to make this change.
 
 The OpenAPI JSON specification is available at:
 
