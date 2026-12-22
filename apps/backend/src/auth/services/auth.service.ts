@@ -132,7 +132,7 @@ export class AuthService {
       tokens.accessToken,
     );
 
-    return tokens;
+    return { message: 'Tokens refreshed successfully' };
   }
 
   async signOut(response: Response, sid: string, userId: string) {
