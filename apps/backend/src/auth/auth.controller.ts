@@ -9,8 +9,6 @@ import {
   Req,
   Res,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { AuthService } from './services/auth.service';
 import { AuthGuard } from '@nestjs/passport';
@@ -26,7 +24,6 @@ export class AuthController {
 
   @Post('google/sign-in')
   @HttpCode(HttpStatus.OK)
-  @UsePipes(new ValidationPipe())
   async googleAuth(
     @BearerToken() accessToken: string,
     @Res({ passthrough: true }) res: express.Response,
