@@ -44,8 +44,7 @@ export class AuthController {
     },
   })
   @ApiUnauthorizedResponse({
-    description:
-      'Unauthorized. Possible reasons: invalid Google Access Token or user already exists.',
+    description: 'Unauthorized due to invalid Google Access Token',
   })
   async googleAuth(
     @BearerToken() accessToken: string,
