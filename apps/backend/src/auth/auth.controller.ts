@@ -11,7 +11,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
   ApiResponse,
   ApiUnauthorizedResponse,
   ApiNotFoundResponse,
@@ -32,7 +31,18 @@ export class AuthController {
 
   @Post('google/sign-in')
   @HttpCode(HttpStatus.OK)
-  @ApiCreatedResponse({ description: 'Google sign-in successful' })
+  @ApiResponse({
+    status: 200,
+    description: 'Successfully signed user in with Google',
+    schema: {
+      type: 'object',
+      properties: {
+        accessToken: {
+          type: 'string',
+        },
+      },
+    },
+  })
   @ApiUnauthorizedResponse({
     description:
       'Unauthorized. Possible reasons: invalid Google Access Token or user already exists.',
