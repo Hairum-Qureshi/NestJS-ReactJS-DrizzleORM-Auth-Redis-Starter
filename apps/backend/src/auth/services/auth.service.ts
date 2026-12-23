@@ -8,7 +8,6 @@ import {
 import type { Response } from 'express';
 import { UserRepository } from 'src/repositories/user.repository';
 import { OAuth2Client } from 'google-auth-library';
-import { HttpService } from '@nestjs/axios';
 import SnowflakeId from 'snowflake-id';
 import type { Database } from 'src/providers/postgres-db';
 import type { UserPayload } from '@repo/shared-types';
@@ -23,7 +22,6 @@ export class AuthService {
   constructor(
     @Inject('GoogleOAuthClient') private googleOAuthClient: OAuth2Client,
     @Inject('NeonDBProvider') private readonly db: Database,
-    private httpService: HttpService,
     private readonly userRepository: UserRepository,
     private tokensService: TokensService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
