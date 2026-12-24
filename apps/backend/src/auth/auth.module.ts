@@ -4,7 +4,6 @@ import { AuthService } from './services/auth.service';
 import { AuthController } from './auth.controller';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
-import { JwtStrategy } from './jwt-strategy';
 import { NeonDBProvider } from 'src/providers/postgres-db';
 import { GoogleOAuthConfig } from 'src/providers/google-oauth-config';
 import { CookieService } from './services/cookie.service';
@@ -20,7 +19,6 @@ import { RefreshTokenStrategy } from './strategies/refresh-token.strategy';
   ],
   providers: [
     AuthService,
-    JwtStrategy,
     GoogleOAuthConfig,
     NeonDBProvider,
     RefreshTokenStrategy,
@@ -30,6 +28,6 @@ import { RefreshTokenStrategy } from './strategies/refresh-token.strategy';
     UserRepository,
   ],
   controllers: [AuthController],
-  exports: [PassportModule, JwtStrategy, AuthService],
+  exports: [PassportModule, AuthService],
 })
 export class AuthModule {}
