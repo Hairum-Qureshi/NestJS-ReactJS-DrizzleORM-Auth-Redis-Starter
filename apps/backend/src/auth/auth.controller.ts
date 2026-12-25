@@ -1,15 +1,16 @@
 import {
-  Controller,
   Cookies,
+  Controller,
   Get,
   HttpCode,
-  HttpException,
   HttpStatus,
   Post,
   Req,
   Res,
   UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import {
   ApiResponse,
   ApiUnauthorizedResponse,
@@ -24,6 +25,7 @@ import { BearerToken } from 'src/decorators/bearerToken.decorator';
 import * as sharedTypes from '@repo/shared-types';
 import { UserResponseDto } from 'src/DTOs/api-property-schemas/user-response.dto';
 
+@ApiExcludeController()
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -47,13 +49,16 @@ export class AuthController {
   @UseGuards(AuthGuard('jwt'))
   @Post('sign-out')
   @HttpCode(HttpStatus.OK)
+  @ApiUnauthorizedResponse({
+    description: 'Unauthorized due to invalid JWT token',
+  })
   signOut(
     @Res({ passthrough: true }) response: Response,
     @Req() request: Request,
   ) {
     const user = request.user;
 
-    if (!user) throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+    if (!user) throw new UnauthorizedException('User not authenticated');
 
     const sid = request.cookies['sid'] as string;
     return this.authService.signOut(response, sid, user['sub'] as string);
@@ -79,10 +84,10 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
     @Cookies('sid') sid: string,
   ) {
-    const user = request.user!;
+    const user = request.user;
 
     return this.authService.refreshTokens(
-      user['sub'] as string,
+      user['sub'],
       user['refreshToken'] as string,
       sid,
       response,

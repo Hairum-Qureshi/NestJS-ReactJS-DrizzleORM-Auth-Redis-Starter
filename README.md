@@ -494,6 +494,8 @@ http://localhost:3000/api-json
 
 It is the source contract for Orval API client generation.
 
+The authentication routes in [`apps/backend/src/auth/auth.controller.ts`](apps/backend/src/auth/auth.controller.ts) are excluded from the Swagger/OpenAPI document with `@ApiExcludeController()`. This prevents Orval from generating frontend API files for those routes because the existing authentication hooks and setup are already configured to handle them directly. The Swagger exclusion is limited to the auth controller, so future endpoints will be included in Orval generation; document them with NestJS Swagger decorators. [`auth.controller.ts`](apps/backend/src/auth/auth.controller.ts) includes examples using response, unauthorized, not-found, and DTO schemas that you can use for new endpoints.
+
 ## API Client Generation with Orval
 
 The frontend uses Orval to generate type-safe API clients, request and response models, query keys, and TanStack React Query hooks from the NestJS Swagger/OpenAPI specification.
