@@ -324,6 +324,32 @@ For changes that should be tracked as migrations, use the `db:generate` followed
 
 ---
 
+### Initial Database Setup (Required)
+
+After installing the workspace dependencies with `npm install`, configuring the backend environment variables, and setting up Redis and NeonDB, initialize the database schema before starting the development environment.
+
+From the repository root, run:
+
+```bash
+cd apps/backend
+npm run db:generate
+npm run db:push
+```
+
+These commands generate the initial migration files and push the current Drizzle schema to NeonDB, creating the `users` table required by the authentication system.
+
+**This step is required when setting up the template with a new database.** Without the `users` table, the backend will be unable to persist user data during Google OAuth authentication.
+
+Once the database schema has been initialized successfully, return to the repository root:
+
+```bash
+cd ../..
+```
+
+You can then proceed to the Development section.
+
+---
+
 ## Development
 
 Start the entire development environment by running the following command from the **repository root**:
