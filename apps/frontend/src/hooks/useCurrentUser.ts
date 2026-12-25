@@ -1,19 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import { api } from "../lib/api";
 import type { UserPayload } from "@repo/shared-types";
 
-export function useCurrentUser() {
+// 'enabled = true' allows us to control when the query automatically executes without breaking existing calls to the hook.
+export function useCurrentUser(enabled = true) {
 	return useQuery({
 		queryKey: ["currentUser"],
-		queryFn: async (): Promise<UserPayload> => {
-			const response = await axios.get(
-				`${import.meta.env.VITE_BACKEND_URL}/api/auth/current-user`,
-				{ withCredentials: true }
-			);
+		queryFn: async ({ signal }): Promise<UserPayload> => {
+			const { data } = await api.get<UserPayload>("/api/auth/current-user", {
+				signal // Allows React Query to cancel the Axios request when necessary. This will be particularly useful when we address cache cleanup during sign-out.
+			});
 
-			return response.data;
+			return data;
 		},
-		staleTime: 5 * 60 * 1000, // 5 minutes
-		retry: false // Disable retry on error if you want to avoid repeated toasts
+		enabled, // This parameter determines whether React Query should automatically execute the query.
+		staleTime: 5 * 60 * 1000,
+		retry: false
 	});
 }

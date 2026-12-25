@@ -1,7 +1,9 @@
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseGoogleAuthHook } from "@repo/shared-types";
+import { api } from "../lib/api";
+import { useAuthStore } from "../stores/auth.store";
+import type { AxiosAuthRefreshRequestConfig } from "axios-auth-refresh";
 
 export default function useGoogleAuth(): UseGoogleAuthHook {
 	const navigate = useNavigate();
@@ -9,43 +11,37 @@ export default function useGoogleAuth(): UseGoogleAuthHook {
 
 	const googleSignInMutation = useMutation({
 		mutationFn: async (credential: string) => {
-			await axios.post(
-				`${import.meta.env.VITE_BACKEND_URL}/api/auth/google/sign-in`,
-				{},
-				{
-					headers: {
-						Authorization: `Bearer ${credential}`
-					},
-					withCredentials: true
-				}
-			);
+			await api.post("/api/auth/google/sign-in", {}, {
+				headers: {
+					Authorization: `Bearer ${credential}`
+				},
+				skipAuthRefresh: true // we need to skip it if we get a 401 here for an invalid Google credential so that doesn't trigger the refresh logic
+			} as AxiosAuthRefreshRequestConfig);
 		},
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({
-				queryKey: ["currentUser"]
-			});
-
+		onSuccess: () => {
+			useAuthStore.getState().setStatus("authenticated");
 			navigate("/profile");
 		}
 	});
 
-	const signOutMutation = useMutation({
+	const {
+		mutateAsync: signOutMutation,
+		isPending: signOutIsPending,
+		isError: signOutIsError
+	} = useMutation({
 		mutationFn: async () => {
-			await axios.post(
-				`${import.meta.env.VITE_BACKEND_URL}/api/auth/sign-out`,
-				{},
-				{
-					withCredentials: true
-				}
-			);
+			await api.post("/api/auth/sign-out", {});
 		},
 		onSuccess: () => {
 			queryClient.setQueryData(["currentUser"], null);
+			useAuthStore.getState().setStatus("unauthenticated");
 		}
 	});
 
 	return {
 		googleSignInMutation: googleSignInMutation.mutateAsync,
-		signOut: signOutMutation.mutateAsync
+		signOut: signOutMutation,
+		signOutIsPending,
+		signOutIsError
 	};
 }

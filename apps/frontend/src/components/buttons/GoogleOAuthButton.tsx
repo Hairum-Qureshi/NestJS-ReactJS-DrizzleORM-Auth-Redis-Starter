@@ -1,5 +1,5 @@
 import { GoogleLogin } from "@react-oauth/google";
-import useGoogleAuth from "../hooks/useGoogleAuth";
+import useGoogleAuth from "../../hooks/useGoogleAuth";
 
 export default function GoogleOAuthButton() {
 	const { googleSignInMutation } = useGoogleAuth();
