@@ -33,8 +33,8 @@ export default function useGoogleAuth(): UseGoogleAuthHook {
 			await api.post("/api/auth/sign-out", {});
 		},
 		onSuccess: () => {
-			queryClient.setQueryData(["currentUser"], null);
 			useAuthStore.getState().setStatus("unauthenticated");
+			queryClient.clear();
 		}
 	});
 

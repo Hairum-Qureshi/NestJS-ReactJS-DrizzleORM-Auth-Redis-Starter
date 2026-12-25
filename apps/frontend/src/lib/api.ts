@@ -1,6 +1,7 @@
 import axios from "axios";
 import createAuthRefreshInterceptor from "axios-auth-refresh";
 import { useAuthStore } from "../stores/auth.store";
+import { queryClient } from "./queryClient";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -24,6 +25,7 @@ const refreshAuthLogic = async () => {
 			[401, 403].includes(error.response?.status ?? 0)
 		) {
 			useAuthStore.getState().setStatus("unauthenticated");
+			queryClient.clear();
 		}
 
 		throw error;
