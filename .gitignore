@@ -16,5 +16,6 @@ dist/
 # VS Code workspace settings
 .vscode/
 
-# Redis Data
+# Redis persistence files
 *.rdb
+*.aof
